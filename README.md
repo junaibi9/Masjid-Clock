@@ -34,7 +34,7 @@ The Samsung certificate only works on the screens listed in it. For each screen 
 1. Tizen Studio → **Tools → Certificate Manager → +**.
 2. Choose **Samsung** (not Tizen) → device type **TV** → name it `MasjidClock`.
 3. Author certificate: create a new one (keep the password safe).
-4. Distributor certificate: sign in with your Samsung account, privilege **Public**, and add **both DUIDs**.
+4. Distributor certificate: sign in with your Samsung account, privilege **Partner** (not Public: signage screens can reject Public certificates when installing through URL Launcher), and add **both DUIDs**.
 5. Set this profile as **active**.
 
 To add another masjid's screen later: edit the distributor certificate, add its DUID, rebuild.
@@ -49,7 +49,7 @@ To add another masjid's screen later: edit the distributor certificate, add its 
 
 ## E. Install on each screen
 
-1. Screen settings: **Time → Auto (network), GMT+4**; turn off **Auto Power Off** and **No Signal Power Off**; set **Display Orientation** (Portrait or Landscape).
+1. Screen settings: **Time → Auto (network), GMT+4**; turn off **Auto Power Off** and **No Signal Power Off**; set **Display Orientation** (Portrait or Landscape). If that option is greyed out, close the app and switch to an HDMI source first, or use **تدوير الشاشة** in the clock settings.
 2. Home → **URL Launcher / Custom App** → **Install Web App** → `https://junaibi9.github.io/Masjid-Clock/tv/`
 3. Set **Play via → URL Launcher (Custom App)** so the clock opens on every power-on.
 4. Optional: **On/Off Timer** for a nightly rest, and auto power-on after a power cut.
@@ -66,7 +66,7 @@ Remote: **red key** opens settings, **Back** or red closes, **up/down** move bet
 ## If install fails ("Unable to download" / "Unable to install")
 
 - `sssp_config.xml` size must be the exact byte size of the uploaded `.wgt` (run `update_sssp.sh` after every build).
-- `widgetname` must be `MasjidClock` and the file must be `MasjidClock.wgt`.
+- `widgetname` in `sssp_config.xml` and `<name>` in `tv/app/config.xml` must both be `MasjidClock`, and the file must be `MasjidClock.wgt`.
 - The version in `sssp_config.xml` must equal `version` in `config.xml`.
 - The certificate must be **Samsung** type with the screen's DUID inside; a Tizen-type certificate is a common cause of failure on Tizen 7.
 - Check the screen's date and time are correct (signatures are checked against the clock).

@@ -102,7 +102,7 @@ body{font-family:var(--font);color:var(--ink);font-variant-numeric:tabular-nums}
 .stale{position:absolute;left:44px;right:44px;bottom:140px;background:#7a1f1f;color:#fff;border-radius:10px;padding:18px;font-size:28px;text-align:center;display:none}
 </style>
 <footer class="msg" id="bMsg"></footer>
-<div class="foot"><span id="src"></span><span>Shaher Masjid Clock v1.0.0</span></div>
+<div class="foot"><span id="src"></span><span>Shaher Masjid Clock v1.0.1</span></div>
 <div id="dimmer" style="position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s"></div>
 <style>
 .mod{display:none;flex-direction:column;gap:26px;flex:1;min-height:0}
@@ -174,6 +174,7 @@ body{font-family:var(--font);color:var(--ink);font-variant-numeric:tabular-nums}
 </div>
 
 <style>
+#ui{position:fixed;top:0;left:0;transform-origin:0 0;pointer-events:none;z-index:5}#ui>*{pointer-events:auto}
 .gear{position:fixed;left:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--muted);opacity:.25;cursor:pointer;font-size:24px}
 .gear:hover,.gear:focus-visible{opacity:1;outline:2px solid var(--pri)}
 .gear:focus:not(:focus-visible){outline:0;opacity:.25}
@@ -207,6 +208,7 @@ body{font-family:var(--font);color:var(--ink);font-variant-numeric:tabular-nums}
 .set .act{position:sticky;bottom:-120px;background:#fff;padding:12px 0;border-top:1px solid #eee;display:flex;gap:8px}
 .set :focus-visible{outline:3px solid #CBA344;outline-offset:2px}
 </style>
+<div id="ui">
 <button class="gear" id="gear" aria-label="الإعدادات" title="الإعدادات (S)">⚙</button>
 <aside class="set" id="set" aria-label="الإعدادات">
   <h2>إعدادات Shaher Masjid Clock</h2>
@@ -218,6 +220,8 @@ body{font-family:var(--font);color:var(--ink);font-variant-numeric:tabular-nums}
     <label>الأرقام<select id="fDigits"><option value="latn">إنجليزية 123</option><option value="arab">عربية ١٢٣</option></select></label>
     <label>تصميم الشاشة<select id="fDesign"><option value="classic">كلاسيكي — صفوف ذهبية</option><option value="modern">عصري — بطاقات وعدّاد كبير</option></select></label>
     <label>اتجاه الشاشة<select id="fLayout"><option value="auto">تلقائي حسب الشاشة</option><option value="port">عمودي</option><option value="land">أفقي</option></select></label>
+    <label>تدوير الشاشة<select id="fRot"><option value="0">بدون تدوير 0°</option><option value="90">90° مع عقارب الساعة</option><option value="270">270° عكس عقارب الساعة</option></select></label>
+    <div class="note">استخدم التدوير إذا كان خيار Display Orientation في قائمة الشاشة غير متاح.</div>
   </details>
 
   <details><summary>الألوان والثيم</summary>
@@ -298,6 +302,7 @@ body{font-family:var(--font);color:var(--ink);font-variant-numeric:tabular-nums}
 
   <div class="act"><button class="b" id="bClose">حفظ وإغلاق</button><button class="b s" id="bPreview">معاينة الإقامة</button><button class="b s" id="bLive">الوقت الحقيقي</button></div>
 </aside>
+</div>
 
 <script>
 {
@@ -360,14 +365,16 @@ const DEF={
   athanFixed:{fajr:"",dhuhr:"",asr:"",maghrib:"",isha:""},
   iqMode:{fajr:"rel",dhuhr:"rel",asr:"rel",maghrib:"rel",isha:"rel"},
   iqFixed:{fajr:"",dhuhr:"",asr:"",maghrib:"",isha:""},
-  adhkar:{on:1,minutes:8,lists:{...ADHKAR}}, digits:"arab",
+  adhkar:{on:1,minutes:8,lists:{...ADHKAR}}, digits:"latn", rot:0, rev:2,
   night:{on:1,theme:"night",start:"isha",startFixed:"20:00",startOff:30,end:"fajr",endFixed:"05:00",endOff:-30,dim:20}, prayMsg:"يُرجى إغلاق الهاتف الجوال · استووا واعتدلوا",
   messages:["يُرجى إغلاق الهاتف الجوال قبل الصلاة","سوّوا صفوفكم، فإن تسوية الصفوف من تمام الصلاة","حافظوا على نظافة المسجد"]
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const merge=(a,b)=>{const o=clone(a);if(b&&typeof b==="object")for(const k in b){if(k in o&&o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k]))o[k]={...o[k],...b[k]};else if(k in o)o[k]=b[k]}return o};
-let C=merge(DEF,store.get("smc.cfg"));
+const saved=store.get("smc.cfg");
+if(saved&&!(saved.rev>=2)){saved.digits="latn";saved.rev=2;store.set("smc.cfg",saved)} // one-time switch to English numerals
+let C=merge(DEF,saved);
 let TBL=store.get("smc.table")||{}; // {"2026-12-01":"051206321201030405250639"}
 
 const $=id=>document.getElementById(id);
@@ -558,9 +565,14 @@ function setDemo(h){
   }
   tick();
 }
-const lay=()=>C.layout==="auto"?(innerWidth>=innerHeight?"land":"port"):(C.layout==="land"?"land":"port");
+const rot=()=>+C.rot===90||+C.rot===270?+C.rot:0;
+const vw=()=>rot()?innerHeight:innerWidth, vh=()=>rot()?innerWidth:innerHeight; // screen size as the viewer sees it
+const lay=()=>C.layout==="auto"?(vw()>=vh()?"land":"port"):(C.layout==="land"?"land":"port");
 let lastLay="";
-function fit(){const land=lay()==="land",W=land?1920:1080,H=land?1080:1920,s=Math.min(innerWidth/W,innerHeight/H);$("stage").style.transform=`translate(-50%,-50%) scale(${s})`;lastLay=lay()}
+function fit(){const land=lay()==="land",W=land?1920:1080,H=land?1080:1920,s=Math.min(vw()/W,vh()/H),r=rot(),u=$("ui").style;
+  $("stage").style.transform=`translate(-50%,-50%) rotate(${r}deg) scale(${s})`;
+  u.width=vw()+"px";u.height=vh()+"px";u.transform=r===90?`translate(${innerWidth}px,0) rotate(90deg)`:r===270?`translate(0,${innerHeight}px) rotate(-90deg)`:"none";
+  lastLay=lay()}
 
 /* ---------- settings drawer ---------- */
 const COLK=["bg","ink","pri","bdr","hi","panel","bar","barInk","barAcc"];
@@ -583,7 +595,7 @@ function themeBtns(){
 }
 function tblInfo(){const ks=Object.keys(TBL).sort();$("tInfo").textContent=ks.length?`الجدول المستورد: ${ks.length} يوماً، من ${ks[0]} إلى ${ks[ks.length-1]}`:"لا يوجد جدول مستورد."}
 function fillForm(){
-  $("fName").value=C.name;$("fSub").value=C.sub;$("fLayout").value=C.layout;$("fDesign").value=C.design;$("fJumFix").value=C.jumuahFixed||"";$("fSource").value=C.source;
+  $("fName").value=C.name;$("fSub").value=C.sub;$("fLayout").value=C.layout;$("fRot").value=String(rot());$("fDesign").value=C.design;$("fJumFix").value=C.jumuahFixed||"";$("fSource").value=C.source;
   COLK.forEach(k=>$("c-"+k).value=C.colors[k]);themeBtns();
   ptForm();
   const fo=(sel,v,only)=>{$(sel).innerHTML=Object.entries(FONTS).filter(([id])=>!only||id!=="def").map(([id,f])=>`<option value="${id}">${f.n}</option>`).join("");$(sel).value=v};
@@ -597,7 +609,7 @@ function fillForm(){
   $("fMsgs").value=C.messages.join("\n");$("fPMsg").value=C.prayMsg;$("fMsgSec").value=C.msgSec;tblInfo();
 }
 function readForm(){
-  C.name=$("fName").value.trim();C.sub=$("fSub").value.trim();C.layout=$("fLayout").value;C.design=$("fDesign").value;C.jumuahFixed=$("fJumFix").value;C.source=$("fSource").value;
+  C.name=$("fName").value.trim();C.sub=$("fSub").value.trim();C.layout=$("fLayout").value;C.rot=+$("fRot").value||0;C.design=$("fDesign").value;C.jumuahFixed=$("fJumFix").value;C.source=$("fSource").value;
   COLK.forEach(k=>C.colors[k]=$("c-"+k).value);
   ORDER.forEach(k=>C.adjust[k]=+$("a-"+k).value||0);
   P.forEach(k=>{C.athanMode[k]=$("am-"+k).value;C.athanFixed[k]=$("af-"+k).value;C.iqMode[k]=$("qm-"+k).value;C.iqFixed[k]=$("qf-"+k).value;C.iqama[k]=+$("q-"+k).value||0});
@@ -643,7 +655,7 @@ $("bCopy").addEventListener("click",async()=>{
   catch(e){$("fJson").select();$("jInfo").textContent="حدّد النص أعلاه وانسخه يدوياً."}
 });
 $("bLoad").addEventListener("click",()=>{
-  try{const o=JSON.parse($("fJson").value);if(!o||o.smc!==1)throw 0;C=merge(DEF,o.cfg);TBL=o.table||{};store.set("smc.cfg",C);store.set("smc.table",TBL);fillForm();applyLook();startRotate();$("jInfo").innerHTML='<span class="ok">تم تحميل الإعدادات.</span>'}
+  try{const o=JSON.parse($("fJson").value);if(!o||o.smc!==1)throw 0;C=merge(DEF,o.cfg);C.rev=2;TBL=o.table||{};store.set("smc.cfg",C);store.set("smc.table",TBL);fillForm();applyLook();startRotate();$("jInfo").innerHTML='<span class="ok">تم تحميل الإعدادات.</span>'}
   catch(e){$("jInfo").innerHTML='<span class="err">النص غير صالح. الصق إعدادات منسوخة من Shaher Masjid Clock.</span>'}
 });
 $("bReset").addEventListener("click",()=>{C=clone(DEF);store.set("smc.cfg",C);fillForm();applyLook();startRotate();$("jInfo").textContent="تمت استعادة الإعدادات الافتراضية (الجدول المستورد لم يُمسح)."});

@@ -8,7 +8,7 @@ Edit src/clock.src.html (the page) and APP_VERSION below, then run this script.
 The Ministry (MARA) timetable for Al Duqm is in src/mara_duqm_2026_2028.txt.
 """
 import os, re, sys
-APP_VERSION = "1.0.0"          # keep equal to <widget version> in tv/app/config.xml and <ver> in tv/sssp_config.xml
+APP_VERSION = "1.0.1"          # keep equal to <widget version> in tv/app/config.xml and <ver> in tv/sssp_config.xml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src  = open(os.path.join(ROOT, "src", "clock.src.html"), encoding="utf-8").read()
